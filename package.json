@@ -5,21 +5,26 @@
     "serverlessdays": "bin/serverlessdays.js"
   },
   "scripts": {
-    "build": "tsc",
-    "watch": "tsc -w",
-    "test": "jest",
-    "cdk": "cdk"
+    "deploy": "cdk deploy",
+    "search-city": "tsx samples/search-by-city.ts",
+    "search-city-paginated": "tsx samples/search-with-pagination.ts",
+    "search-paginate-scan": "tsx samples/search-paginate-scan.ts",
+    "put-get-record": "tsx samples/put-get-record.ts",
+    "batch-put-get": "tsx samples/batch-put-get.ts"
   },
   "devDependencies": {
     "@types/jest": "^29.5.14",
     "@types/node": "22.7.9",
+    "aws-cdk": "2.1029.1",
     "jest": "^29.7.0",
     "ts-jest": "^29.2.5",
-    "aws-cdk": "2.1029.1",
     "ts-node": "^10.9.2",
+    "tsx": "^4.0.0",
     "typescript": "~5.6.3"
   },
   "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.888.0",
+    "@aws-sdk/lib-dynamodb": "^3.888.0",
     "aws-cdk-lib": "2.214.0",
     "constructs": "^10.0.0"
   }
