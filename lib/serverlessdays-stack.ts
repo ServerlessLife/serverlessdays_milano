@@ -5,7 +5,9 @@ import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as lambdaEventSources from "aws-cdk-lib/aws-lambda-event-sources";
 import * as sqs from "aws-cdk-lib/aws-sqs";
 import * as iam from "aws-cdk-lib/aws-iam";
+import * as s3 from "aws-cdk-lib/aws-s3";
 import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
+import * as lambdaDestinations from "aws-cdk-lib/aws-lambda-destinations";
 
 export class ServerlessdaysStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -33,6 +35,8 @@ export class ServerlessdaysStack extends cdk.Stack {
       retentionPeriod: cdk.Duration.days(14), // Messages retained for 14 days
       visibilityTimeout: cdk.Duration.seconds(300), // 5 minutes
     });
+
+    const failureBucket = new s3.Bucket(this, "LambdaFailureDestinationBucket");
 
     // Create Lambda function to process DynamoDB stream
     const streamProcessor = new NodejsFunction(this, "StreamProcessor", {
@@ -71,7 +75,8 @@ export class ServerlessdaysStack extends cdk.Stack {
         retryAttempts: 3, // Retry failed records 3 times
         //reportBatchItemFailures: true, // Enable partial batch failure reporting
         //parallelizationFactor: 2, // Number of concurrent Lambda invocations per shard
-        onFailure: new lambdaEventSources.SqsDlq(dlq),
+        //onFailure: new lambdaEventSources.SqsDlq(dlq),
+        onFailure: new lambdaDestinations.S3Destination(failureBucket),
       })
     );
 
