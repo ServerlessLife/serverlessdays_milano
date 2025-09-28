@@ -23,6 +23,10 @@ export class ServerlessdaysStack extends cdk.Stack {
           type: dynamodb.AttributeType.STRING,
         },
         billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+        // the smallest capacity
+        // billingMode: dynamodb.BillingMode.PROVISIONED,
+        // readCapacity: 1,
+        // writeCapacity: 1,
         removalPolicy: cdk.RemovalPolicy.DESTROY,
         // Enable DynamoDB Streams
         stream: dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
