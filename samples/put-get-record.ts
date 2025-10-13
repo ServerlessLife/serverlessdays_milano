@@ -5,7 +5,9 @@ import {
   GetCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { setTimeout } from "timers/promises";
+import { createDynamoDBDocumentClient } from "../lib/aws-client-logger";
 
+//const ddbDocClient = createDynamoDBDocumentClient();
 const ddbDocClient = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 async function putAndGet() {
@@ -26,16 +28,16 @@ async function putAndGet() {
       await setTimeout(2000);
     }
 
-    // const result = await ddbDocClient.send(
-    //   new GetCommand({
-    //     TableName: "serverlessdays",
-    //     Key: {
-    //       PK: "conf-milan-2025",
-    //     },
-    //     ConsistentRead: true,
-    //   })
-    // );
-    //console.log("GetCommand result:", result.Item);
+    const result = await ddbDocClient.send(
+      new GetCommand({
+        TableName: "serverlessdays",
+        Key: {
+          PK: "conf-milan-2025",
+        },
+        ConsistentRead: true,
+      })
+    );
+    console.log("GetCommand result:", result.Item);
   }
 }
 

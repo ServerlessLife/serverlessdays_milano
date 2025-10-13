@@ -6,12 +6,12 @@
   },
   "scripts": {
     "deploy": "cdk deploy --require-approval never",
-    "search-city": "tsx samples/search-by-city.ts",
-    "search-city-paginated": "tsx samples/search-with-pagination.ts",
-    "search-paginate-scan": "tsx samples/search-paginate-scan.ts",
-    "put-get-record": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 tsx samples/put-get-record.ts",
-    "batch-put-get": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 tsx samples/batch-put-get.ts",
-    "test-stream": "tsx samples/test-stream.ts"
+    "search-city": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 AWS_SDK_JS_LOG=debug tsx samples/search-by-city.ts",
+    "search-city-paginated": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 AWS_SDK_JS_LOG=debug tsx samples/search-with-pagination.ts",
+    "search-paginate-scan": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 AWS_SDK_JS_LOG=debug tsx samples/search-paginate-scan.ts",
+    "put-get-record": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 AWS_SDK_JS_LOG=debug tsx samples/put-get-record.ts",
+    "batch-put-get": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 AWS_SDK_JS_LOG=debug tsx samples/batch-put-get.ts",
+    "test-stream": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 AWS_SDK_JS_LOG=debug tsx samples/test-stream.ts"
   },
   "devDependencies": {
     "@types/jest": "^29.5.14",
