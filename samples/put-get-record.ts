@@ -4,29 +4,39 @@ import {
   PutCommand,
   GetCommand,
 } from "@aws-sdk/lib-dynamodb";
+import { setTimeout } from "timers/promises";
 
 const ddbDocClient = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 async function putAndGet() {
-  await ddbDocClient.send(
-    new PutCommand({
-      TableName: "serverlessdays",
-      Item: {
-        PK: "conf-milan-2025",
-        name: "ServerlessDays Milan 2025",
-        city: "Milan",
-      },
-    })
-  );
-  const result = await ddbDocClient.send(
-    new GetCommand({
-      TableName: "serverlessdays",
-      Key: {
-        PK: "conf-milan-2025",
-      },
-    })
-  );
-  console.log("GetCommand result:", result.Item);
+  while (true) {
+    try {
+      await ddbDocClient.send(
+        new PutCommand({
+          TableName: "serverlessdays",
+          Item: {
+            PK: "conf-milan-2025",
+            name: "ServerlessDays Milan 2025",
+            city: "Milan",
+          },
+        })
+      );
+    } catch (err: any) {
+      console.error(err.message);
+      await setTimeout(2000);
+    }
+
+    // const result = await ddbDocClient.send(
+    //   new GetCommand({
+    //     TableName: "serverlessdays",
+    //     Key: {
+    //       PK: "conf-milan-2025",
+    //     },
+    //     ConsistentRead: true,
+    //   })
+    // );
+    //console.log("GetCommand result:", result.Item);
+  }
 }
 
 putAndGet().catch(console.error);

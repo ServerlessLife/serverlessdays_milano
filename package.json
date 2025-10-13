@@ -9,8 +9,8 @@
     "search-city": "tsx samples/search-by-city.ts",
     "search-city-paginated": "tsx samples/search-with-pagination.ts",
     "search-paginate-scan": "tsx samples/search-paginate-scan.ts",
-    "put-get-record": "tsx samples/put-get-record.ts",
-    "batch-put-get": "tsx samples/batch-put-get.ts",
+    "put-get-record": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 tsx samples/put-get-record.ts",
+    "batch-put-get": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 tsx samples/batch-put-get.ts",
     "test-stream": "tsx samples/test-stream.ts"
   },
   "devDependencies": {
