@@ -8,6 +8,10 @@ import * as iam from "aws-cdk-lib/aws-iam";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
 import * as lambdaDestinations from "aws-cdk-lib/aws-lambda-destinations";
+import * as sns from "aws-cdk-lib/aws-sns";
+import * as snsSubscriptions from "aws-cdk-lib/aws-sns-subscriptions";
+import * as events from "aws-cdk-lib/aws-events";
+import * as eventsTargets from "aws-cdk-lib/aws-events-targets";
 
 export class ServerlessdaysStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -103,6 +107,151 @@ export class ServerlessdaysStack extends cdk.Stack {
     new cdk.CfnOutput(this, "DLQUrl", {
       value: dlq.queueUrl,
       description: "Dead Letter Queue URL",
+    });
+
+    // ==================== SNS with Lambda Subscription and DLQ ====================
+
+    // Create DLQ for SNS Lambda subscription
+    const snsLambdaDLQ = new sqs.Queue(this, "SnsLambdaDLQ", {
+      queueName: "serverlessdays-sns-lambda-dlq",
+      retentionPeriod: cdk.Duration.days(14),
+      visibilityTimeout: cdk.Duration.seconds(300),
+    });
+
+    // Create SNS Topic
+    const topic = new sns.Topic(this, "ServerlessdaysTopic", {
+      topicName: "serverlessdays-topic",
+      displayName: "Serverlessdays Notifications",
+    });
+
+    // Create Lambda function for SNS processing
+    const snsProcessor = new NodejsFunction(this, "SnsProcessor", {
+      functionName: "serverlessdays-sns-processor",
+      runtime: lambda.Runtime.NODEJS_22_X,
+      entry: "lambda/sns-processor.ts",
+      handler: "handler",
+      timeout: cdk.Duration.seconds(30),
+      environment: {
+        TOPIC_ARN: topic.topicArn,
+      },
+      deadLetterQueue: snsLambdaDLQ,
+      deadLetterQueueEnabled: true,
+      bundling: {
+        sourceMap: true,
+      },
+    });
+
+    // Subscribe Lambda to SNS topic with DLQ
+    topic.addSubscription(
+      new snsSubscriptions.LambdaSubscription(snsProcessor, {
+        deadLetterQueue: snsLambdaDLQ,
+      })
+    );
+
+    // Grant SNS publish permissions to the Lambda
+    topic.grantPublish(snsProcessor);
+
+    // ==================== EventBridge with Rule and Lambda with DLQ ====================
+
+    // Create DLQ for EventBridge Lambda
+    const eventBridgeLambdaDLQ = new sqs.Queue(this, "EventBridgeLambdaDLQ", {
+      queueName: "serverlessdays-eventbridge-lambda-dlq",
+      retentionPeriod: cdk.Duration.days(14),
+      visibilityTimeout: cdk.Duration.seconds(300),
+    });
+
+    // Create Lambda function for EventBridge processing
+    const eventBridgeProcessor = new NodejsFunction(
+      this,
+      "EventBridgeProcessor",
+      {
+        functionName: "serverlessdays-eventbridge-processor",
+        runtime: lambda.Runtime.NODEJS_22_X,
+        entry: "lambda/eventbridge-processor.ts",
+        handler: "handler",
+        timeout: cdk.Duration.seconds(30),
+        environment: {
+          TABLE_NAME: serverlessdaysTable.tableName,
+        },
+        deadLetterQueue: eventBridgeLambdaDLQ,
+        deadLetterQueueEnabled: true,
+        bundling: {
+          sourceMap: true,
+        },
+      }
+    );
+
+    // Grant DynamoDB read permissions to EventBridge processor
+    serverlessdaysTable.grantReadData(eventBridgeProcessor);
+
+    // Create custom EventBridge bus
+    const customBus = new events.EventBus(this, "CustomEventBus", {
+      eventBusName: "serverlessdays-custom-bus",
+    });
+
+    // Create EventBridge Rule on custom bus
+    const eventRule = new events.Rule(this, "ServerlessdaysEventRule", {
+      ruleName: "serverlessdays-event-rule",
+      description: "Rule that triggers Lambda on custom events",
+      eventBus: customBus, // Use custom bus instead of default
+      eventPattern: {
+        source: ["serverlessdays.custom"],
+        detailType: ["UserAction", "SystemEvent"],
+      },
+    });
+
+    // Add Lambda as target with DLQ
+    eventRule.addTarget(
+      new eventsTargets.LambdaFunction(eventBridgeProcessor, {
+        deadLetterQueue: eventBridgeLambdaDLQ,
+        maxEventAge: cdk.Duration.hours(2),
+        retryAttempts: 3,
+      })
+    );
+
+    // Grant permissions to put events to custom bus
+    customBus.grantPutEventsTo(eventBridgeProcessor);
+
+    // Output SNS information
+    new cdk.CfnOutput(this, "TopicArn", {
+      value: topic.topicArn,
+      description: "SNS Topic ARN",
+    });
+
+    new cdk.CfnOutput(this, "SnsProcessorFunctionName", {
+      value: snsProcessor.functionName,
+      description: "SNS Processor Lambda Function Name",
+    });
+
+    new cdk.CfnOutput(this, "SnsLambdaDLQUrl", {
+      value: snsLambdaDLQ.queueUrl,
+      description: "SNS Lambda Dead Letter Queue URL",
+    });
+
+    // Output EventBridge information
+    new cdk.CfnOutput(this, "CustomEventBusName", {
+      value: customBus.eventBusName,
+      description: "Custom EventBridge Bus Name",
+    });
+
+    new cdk.CfnOutput(this, "CustomEventBusArn", {
+      value: customBus.eventBusArn,
+      description: "Custom EventBridge Bus ARN",
+    });
+
+    new cdk.CfnOutput(this, "EventRuleName", {
+      value: eventRule.ruleName,
+      description: "EventBridge Rule Name",
+    });
+
+    new cdk.CfnOutput(this, "EventBridgeProcessorFunctionName", {
+      value: eventBridgeProcessor.functionName,
+      description: "EventBridge Processor Lambda Function Name",
+    });
+
+    new cdk.CfnOutput(this, "EventBridgeLambdaDLQUrl", {
+      value: eventBridgeLambdaDLQ.queueUrl,
+      description: "EventBridge Lambda Dead Letter Queue URL",
     });
   }
 }

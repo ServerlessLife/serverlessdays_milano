@@ -11,7 +11,9 @@
     "search-paginate-scan": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 AWS_SDK_JS_LOG=debug tsx samples/search-paginate-scan.ts",
     "put-get-record": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 AWS_SDK_JS_LOG=debug tsx samples/put-get-record.ts",
     "batch-put-get": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 AWS_SDK_JS_LOG=debug tsx samples/batch-put-get.ts",
-    "test-stream": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 AWS_SDK_JS_LOG=debug tsx samples/test-stream.ts"
+    "test-stream": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 AWS_SDK_JS_LOG=debug tsx samples/test-stream.ts",
+    "test-sns": "tsx samples/test-sns.ts",
+    "test-eventbridge": "tsx samples/test-eventbridge.ts"
   },
   "devDependencies": {
     "@types/jest": "^29.5.14",
@@ -25,6 +27,8 @@
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.888.0",
+    "@aws-sdk/client-eventbridge": "^3.908.0",
+    "@aws-sdk/client-sns": "^3.908.0",
     "@aws-sdk/lib-dynamodb": "^3.888.0",
     "@types/aws-lambda": "^8.10.152",
     "aws-cdk-lib": "2.214.0",
