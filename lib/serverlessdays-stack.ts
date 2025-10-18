@@ -212,6 +212,78 @@ export class ServerlessdaysStack extends cdk.Stack {
     // Grant permissions to put events to custom bus
     customBus.grantPutEventsTo(eventBridgeProcessor);
 
+    // ==================== EventBridge API Destination with DLQ ====================
+
+    // Create DLQ for API Destination
+    const apiDestinationDLQ = new sqs.Queue(this, "ApiDestinationDLQ", {
+      queueName: "serverlessdays-api-destination-dlq",
+      retentionPeriod: cdk.Duration.days(14),
+      visibilityTimeout: cdk.Duration.seconds(300),
+    });
+
+    // Create Connection (for authentication with external API)
+    const connection = new events.Connection(this, "ApiDestinationConnection", {
+      connectionName: "serverlessdays-api-connection",
+      description: "Connection for external webhook API",
+      authorization: events.Authorization.apiKey(
+        "X-Api-Key",
+        cdk.SecretValue.unsafePlainText("demo-api-key-change-in-production")
+      ),
+      // You can also use other auth types:
+      // - events.Authorization.basic(username, password)
+      // - events.Authorization.oauth({...})
+    });
+
+    // Create API Destination
+    const apiDestination = new events.ApiDestination(
+      this,
+      "ExternalWebhookDestination",
+      {
+        apiDestinationName: "serverlessdays-webhook-destination",
+        description: "Send events to external webhook",
+        connection: connection,
+        endpoint: "https://webhook.site/unique-id", // Replace with your actual endpoint
+        httpMethod: events.HttpMethod.POST,
+        rateLimitPerSecond: 10, // Rate limit to 10 requests per second
+      }
+    );
+
+    // Create EventBridge Rule for API Destination
+    const apiDestinationRule = new events.Rule(
+      this,
+      "ApiDestinationEventRule",
+      {
+        ruleName: "serverlessdays-api-destination-rule",
+        description: "Rule that sends events to external API",
+        eventBus: customBus,
+        eventPattern: {
+          source: ["serverlessdays.custom"],
+          detailType: ["WebhookEvent", "ExternalNotification"],
+        },
+      }
+    );
+
+    // Add API Destination as target with DLQ
+    apiDestinationRule.addTarget(
+      new eventsTargets.ApiDestination(apiDestination, {
+        deadLetterQueue: apiDestinationDLQ,
+        maxEventAge: cdk.Duration.hours(2),
+        retryAttempts: 3,
+        // Transform the event before sending
+        event: events.RuleTargetInput.fromObject({
+          timestamp: events.EventField.time,
+          eventId: events.EventField.eventId,
+          source: events.EventField.source,
+          detailType: events.EventField.detailType,
+          detail: events.EventField.fromPath("$.detail"),
+          metadata: {
+            region: events.EventField.region,
+            account: events.EventField.account,
+          },
+        }),
+      })
+    );
+
     // Output SNS information
     new cdk.CfnOutput(this, "TopicArn", {
       value: topic.topicArn,
@@ -252,6 +324,32 @@ export class ServerlessdaysStack extends cdk.Stack {
     new cdk.CfnOutput(this, "EventBridgeLambdaDLQUrl", {
       value: eventBridgeLambdaDLQ.queueUrl,
       description: "EventBridge Lambda Dead Letter Queue URL",
+    });
+
+    // Output API Destination information
+    new cdk.CfnOutput(this, "ApiDestinationName", {
+      value: apiDestination.apiDestinationName,
+      description: "API Destination Name",
+    });
+
+    new cdk.CfnOutput(this, "ApiDestinationArn", {
+      value: apiDestination.apiDestinationArn,
+      description: "API Destination ARN",
+    });
+
+    new cdk.CfnOutput(this, "ApiDestinationRuleName", {
+      value: apiDestinationRule.ruleName,
+      description: "API Destination Rule Name",
+    });
+
+    new cdk.CfnOutput(this, "ApiDestinationDLQUrl", {
+      value: apiDestinationDLQ.queueUrl,
+      description: "API Destination Dead Letter Queue URL",
+    });
+
+    new cdk.CfnOutput(this, "ConnectionArn", {
+      value: connection.connectionArn,
+      description: "API Connection ARN",
     });
   }
 }

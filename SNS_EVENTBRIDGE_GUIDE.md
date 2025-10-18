@@ -17,6 +17,16 @@ This guide covers the SNS and EventBridge integrations with Lambda functions and
 - **Lambda Function**: `serverlessdays-eventbridge-processor`
 - **Dead Letter Queue**: `serverlessdays-eventbridge-lambda-dlq`
 
+### EventBridge with API Destination
+
+- **Custom Event Bus**: `serverlessdays-custom-bus`
+- **API Destination**: `serverlessdays-webhook-destination`
+- **EventBridge Rule**: `serverlessdays-api-destination-rule`
+- **Connection**: `serverlessdays-api-connection` (for authentication)
+- **Dead Letter Queue**: `serverlessdays-api-destination-dlq`
+
+📚 **See also**: [API Destination Guide](./API_DESTINATION_GUIDE.md) for detailed API Destination documentation
+
 ## 🏗️ Infrastructure Components
 
 ### SNS Setup
@@ -67,6 +77,24 @@ This will publish various event types:
 2. User purchase action
 3. System deployment event
 4. Multiple events in batch
+
+### Testing API Destination
+
+```bash
+# Publish webhook events to external HTTP endpoint
+npm run test-api-destination
+```
+
+This will publish events that trigger HTTP webhooks to an external endpoint:
+
+1. Order creation webhook
+2. External notification
+3. User registration webhook
+4. Multiple webhook events in batch
+
+**Before testing**: Update the webhook endpoint in `lib/serverlessdays-stack.ts` to your actual URL or use https://webhook.site for testing.
+
+📚 **Quick Start**: See [API Destination Quick Start](./API_DESTINATION_QUICKSTART.md) for a 5-minute setup guide
 
 ## 📝 Publishing to SNS (Programmatically)
 

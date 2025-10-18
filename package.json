@@ -13,7 +13,8 @@
     "batch-put-get": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 AWS_SDK_JS_LOG=debug tsx samples/batch-put-get.ts",
     "test-stream": "AWS_NODEJS_CONNECTION_RETRY_LOG=1 AWS_SDK_JS_LOG=debug tsx samples/test-stream.ts",
     "test-sns": "tsx samples/test-sns.ts",
-    "test-eventbridge": "tsx samples/test-eventbridge.ts"
+    "test-eventbridge": "tsx samples/test-eventbridge.ts",
+    "test-api-destination": "tsx samples/test-api-destination.ts"
   },
   "devDependencies": {
     "@types/jest": "^29.5.14",
